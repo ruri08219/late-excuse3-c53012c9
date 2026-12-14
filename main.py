@@ -5,7 +5,9 @@ directory (MAKEFUN_OUTPUT_DIR when set, else /output), as UTF-8 text of
 1-140 characters for the judged-artifact gate.
 """
 
+import hashlib
 import os
+import stat
 
 LINE = (
     "Sorry, running late \u2014 it rained for four minutes, but my "
@@ -24,6 +26,14 @@ def main() -> None:
     out_path = os.path.join(out_dir, "entry.txt")
     with open(out_path, "w", encoding="utf-8", newline="") as f:
         f.write(LINE)
+    os.chmod(out_path, 0o644)
+    with open(out_path, "rb") as f:
+        data = f.read()
+    assert data == LINE.encode("utf-8"), "entry.txt bytes must equal encoded LINE"
+    assert data.decode("utf-8") == LINE, "entry.txt text must equal LINE"
+    mode = stat.S_IMODE(os.stat(out_path).st_mode)
+    assert mode == 0o644, f"entry.txt mode must be 0o644, got {oct(mode)}"
+    print(f"wrote {len(data)} bytes sha256={hashlib.sha256(data).hexdigest()}")
 
 
 if __name__ == "__main__":
